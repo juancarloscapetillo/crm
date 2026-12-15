@@ -67,6 +67,11 @@ export default function ProspectForm({
     setValues((v) => ({ ...v, [key]: val }));
   }
 
+  function setAdvisor(advisorId: string) {
+    const advisor = advisors.find((a: any) => a.id === advisorId);
+    setValues((v) => ({ ...v, advisorId, companyId: advisorId ? advisor?.company?.id || "" : v.companyId }));
+  }
+
   function toggleTag(id: string) {
     set("tagIds", values.tagIds.includes(id) ? values.tagIds.filter((t) => t !== id) : [...values.tagIds, id]);
   }
@@ -146,14 +151,14 @@ export default function ProspectForm({
         </div>
         <div>
           <label className="label">Asesor externo</label>
-          <select className="input" value={values.advisorId} onChange={(e) => set("advisorId", e.target.value)}>
+          <select className="input" value={values.advisorId} onChange={(e) => setAdvisor(e.target.value)}>
             <option value="">Sin especificar</option>
             {advisors.map((a: any) => (
               <option key={a.id} value={a.id}>{a.name}</option>
             ))}
           </select>
         </div>
-        {values.sourceType === "ASESOR_EXTERNO" && (
+        {(values.sourceType === "ASESOR_EXTERNO" || values.advisorId) && (
           <div>
             <label className="label">Empresa inmobiliaria</label>
             <select className="input" value={values.companyId} onChange={(e) => set("companyId", e.target.value)}>
