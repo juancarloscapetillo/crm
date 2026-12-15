@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
-import { Plus, Trash2, Pencil } from "lucide-react";
+import { Plus, Trash2, Pencil, XCircle } from "lucide-react";
 import { useFetch } from "@/lib/hooks";
 import { Modal, ConfirmDialog } from "@/components/ui";
-import { roleLabels, formatDate } from "@/lib/labels";
+import { roleLabels, formatDate, lossReasonOptions } from "@/lib/labels";
 
 const emptyForm = { name: "", email: "", password: "", role: "VENDEDOR" };
 const emptyEditForm = { name: "", email: "", password: "", role: "VENDEDOR" };
@@ -22,6 +22,13 @@ export default function UsersSection() {
   const [editingUser, setEditingUser] = useState<any | null>(null);
   const [editForm, setEditForm] = useState(emptyEditForm);
   const [editSaving, setEditSaving] = useState(false);
+
+  const [closeVendedorId, setCloseVendedorId] = useState("");
+  const [closeReason, setCloseReason] = useState("Nunca respondió");
+  const [closeReasonOther, setCloseReasonOther] = useState("");
+  const [showCloseConfirm, setShowCloseConfirm] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [closeSummary, setCloseSummary] = useState<any | null>(null);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -92,8 +99,29 @@ export default function UsersSection() {
     setToDelete(null);
   }
 
+  async function handleCloseVendorProspects() {
+    const lossReason = closeReason === "Otro" ? closeReasonOther.trim() : closeReason;
+    if (!closeVendedorId || !lossReason) return;
+    setClosing(true);
+    const res = await fetch("/api/admin/close-vendor-prospects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ vendedorId: closeVendedorId, lossReason }),
+    });
+    const data = await res.json();
+    setClosing(false);
+    setShowCloseConfirm(false);
+    if (!res.ok) {
+      toast.error(data.error || "No se pudo completar la acción");
+      return;
+    }
+    setCloseSummary(data.summary);
+    toast.success(`${data.summary.closed.length} prospectos movidos a Perdido`);
+  }
+
   return (
-    <div className="card p-4 max-w-3xl">
+    <div className="space-y-4 max-w-3xl">
+      <div className="card p-4">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-semibold text-gray-900">Usuarios y permisos</h3>
         <button className="btn-gold text-xs" onClick={() => setShowCreate(true)}>
@@ -149,6 +177,72 @@ export default function UsersSection() {
         message="El usuario se elimina permanentemente. Sus prospectos, tareas y actividades pasadas se conservan sin asignar."
         onConfirm={handleDelete}
         onCancel={() => setToDelete(null)}
+      />
+      </div>
+
+      <div className="card p-4">
+        <h3 className="text-sm font-semibold text-gray-900">Cerrar prospectos activos de un vendedor</h3>
+        <p className="text-xs text-gray-500 mt-1">
+          Útil cuando alguien deja el equipo: mueve todos sus prospectos activos (que no estén ya Ganados o Perdidos)
+          a la etapa Perdido, con el motivo que elijas. No toca los prospectos ya cerrados.
+        </p>
+        <div className="flex flex-wrap items-end gap-3 mt-3">
+          <div>
+            <label className="label">Vendedor</label>
+            <select className="input" value={closeVendedorId} onChange={(e) => setCloseVendedorId(e.target.value)}>
+              <option value="">Selecciona...</option>
+              {(data?.users || []).map((u) => (
+                <option key={u.id} value={u.id}>{u.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="label">Motivo</label>
+            <select className="input" value={closeReason} onChange={(e) => setCloseReason(e.target.value)}>
+              {lossReasonOptions.map((r) => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+          </div>
+          {closeReason === "Otro" && (
+            <div>
+              <label className="label">Especifica</label>
+              <input className="input" value={closeReasonOther} onChange={(e) => setCloseReasonOther(e.target.value)} />
+            </div>
+          )}
+          <button
+            className="btn-danger text-sm"
+            disabled={!closeVendedorId || (closeReason === "Otro" && !closeReasonOther.trim())}
+            onClick={() => setShowCloseConfirm(true)}
+          >
+            <XCircle size={14} /> Cerrar prospectos
+          </button>
+        </div>
+
+        {closeSummary && (
+          <div className="mt-4 text-xs bg-green-50 text-green-800 border border-green-200 rounded p-3 space-y-1">
+            <div>
+              Se movieron <strong>{closeSummary.closed.length}</strong> prospectos de {closeSummary.vendedorName} a Perdido
+              (motivo: {closeSummary.lossReason}).
+            </div>
+            {closeSummary.closed.length > 0 && (
+              <ul className="list-disc list-inside">
+                {closeSummary.closed.map((p: any) => (
+                  <li key={p.id}>{p.name} — estaba en {p.previousStage}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      <ConfirmDialog
+        open={showCloseConfirm}
+        title="Cerrar prospectos como Perdidos"
+        message={`Esto va a mover TODOS los prospectos activos de ${(data?.users || []).find((u) => u.id === closeVendedorId)?.name || "este vendedor"} a la etapa Perdido, con el motivo "${closeReason === "Otro" ? closeReasonOther.trim() : closeReason}". No se puede deshacer de un clic. ¿Confirmas?`}
+        onConfirm={handleCloseVendorProspects}
+        onCancel={() => setShowCloseConfirm(false)}
+        confirmLabel={closing ? "Cerrando..." : "Sí, cerrar"}
       />
 
       <Modal open={showCreate} onClose={() => setShowCreate(false)} title="Nuevo usuario">
