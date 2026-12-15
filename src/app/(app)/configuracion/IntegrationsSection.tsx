@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { CheckCircle2, ExternalLink } from "lucide-react";
+import { CheckCircle2, ExternalLink, Star } from "lucide-react";
 import { useFetch } from "@/lib/hooks";
 
 export default function IntegrationsSection() {
-  const { data, loading, reload } = useFetch<{ todoistConnected: boolean }>("/api/users/me/integrations");
+  const { data, loading, reload } = useFetch<{ todoistConnected: boolean; showFavoritesColumn: boolean }>("/api/users/me/integrations");
   const [token, setToken] = useState("");
   const [saving, setSaving] = useState(false);
+  const [togglingFavorites, setTogglingFavorites] = useState(false);
 
   async function connect(e: React.FormEvent) {
     e.preventDefault();
@@ -35,6 +36,22 @@ export default function IntegrationsSection() {
       toast.success("Todoist desconectado");
       reload();
     }
+  }
+
+  async function toggleFavoritesColumn(next: boolean) {
+    setTogglingFavorites(true);
+    const res = await fetch("/api/users/me/integrations", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ showFavoritesColumn: next }),
+    });
+    setTogglingFavorites(false);
+    if (!res.ok) {
+      toast.error("No se pudo actualizar la preferencia");
+      return;
+    }
+    toast.success(next ? "Columna de Favoritos activada" : "Columna de Favoritos desactivada");
+    reload();
   }
 
   const connected = data?.todoistConnected;
@@ -85,6 +102,33 @@ export default function IntegrationsSection() {
             Desconectar
           </button>
         )}
+      </div>
+
+      <div className="card p-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-gray-900 flex items-center gap-1.5">
+              <Star size={14} className="text-calume-gold" /> Columna de Favoritos en el Pipeline
+            </h3>
+            <p className="text-xs text-gray-500 mt-1">
+              Activa esto si quieres ver la columna de acceso rápido a tus prospectos favoritos en el tablero del
+              Pipeline. Por defecto está oculta.
+            </p>
+          </div>
+          {!loading && (
+            <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
+              <input
+                type="checkbox"
+                className="sr-only peer"
+                checked={!!data?.showFavoritesColumn}
+                disabled={togglingFavorites}
+                onChange={(e) => toggleFavoritesColumn(e.target.checked)}
+              />
+              <div className="w-10 h-6 bg-gray-200 rounded-full peer-checked:bg-calume-gold transition-colors" />
+              <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
+            </label>
+          )}
+        </div>
       </div>
 
       <div className="card p-4 opacity-60">

@@ -7,8 +7,11 @@ import { verifyTodoistToken } from "@/lib/todoist";
 export async function GET() {
   try {
     const user = await requireUser();
-    const record = await prisma.user.findUnique({ where: { id: user.id }, select: { todoistApiTokenEnc: true } });
-    return NextResponse.json({ todoistConnected: !!record?.todoistApiTokenEnc });
+    const record = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { todoistApiTokenEnc: true, showFavoritesColumn: true },
+    });
+    return NextResponse.json({ todoistConnected: !!record?.todoistApiTokenEnc, showFavoritesColumn: !!record?.showFavoritesColumn });
   } catch (err) {
     return handleApiError(err);
   }
@@ -18,6 +21,12 @@ export async function PATCH(req: NextRequest) {
   try {
     const user = await requireUser();
     const body = await req.json();
+
+    if (body.showFavoritesColumn !== undefined) {
+      await prisma.user.update({ where: { id: user.id }, data: { showFavoritesColumn: !!body.showFavoritesColumn } });
+      return NextResponse.json({ showFavoritesColumn: !!body.showFavoritesColumn });
+    }
+
     const token = body.todoistApiToken?.trim();
     if (!token) return jsonError("Ingresa tu token de Todoist");
 

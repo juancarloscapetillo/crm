@@ -57,6 +57,7 @@ model User {
 
   todoistApiTokenEnc String?
   todoistProjectId   String?
+  showFavoritesColumn Boolean @default(false)
 
   prospects       Prospect[]       @relation("AssignedUser")
   activities      Activity[]

@@ -30,10 +30,14 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as any).role;
       }
       if (token.id) {
-        const dbUser = await prisma.user.findUnique({ where: { id: token.id as string }, select: { name: true, role: true } });
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { name: true, role: true, showFavoritesColumn: true },
+        });
         if (dbUser) {
           token.name = dbUser.name;
           token.role = dbUser.role;
+          token.showFavoritesColumn = dbUser.showFavoritesColumn;
         }
       }
       return token;
@@ -42,6 +46,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
+        (session.user as any).showFavoritesColumn = token.showFavoritesColumn;
       }
       return session;
     },

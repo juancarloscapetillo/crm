@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import {
   DndContext, DragOverlay, PointerSensor, useSensor, useSensors, closestCorners, DragStartEvent, DragEndEvent,
 } from "@dnd-kit/core";
@@ -69,6 +70,8 @@ function DraggableCard({ prospect, onFavoriteToggle }: { prospect: ProspectCardD
 
 export default function PipelinePage() {
   const router = useRouter();
+  const { data: session } = useSession();
+  const showFavoritesColumn = !!(session?.user as any)?.showFavoritesColumn;
   const [filters, setFilters] = useState<PipelineFilters>({});
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
@@ -394,6 +397,7 @@ export default function PipelinePage() {
         {!loading && (
           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
             <div className="flex gap-3 min-h-[70vh]">
+              {showFavoritesColumn && (
               <DroppableColumn id={FAVORITES_ID} collapsed={collapsed[FAVORITES_ID]}>
                 {collapsed[FAVORITES_ID] ? (
                   <button
@@ -438,6 +442,7 @@ export default function PipelinePage() {
                   </>
                 )}
               </DroppableColumn>
+              )}
               {kanbanStages.map((stage) => {
                 const items = grouped[stage] || [];
                 const totalValue = items.reduce((s, p: any) => s + (p.estimatedValue || p.budget || 0), 0);
