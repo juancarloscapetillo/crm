@@ -29,6 +29,7 @@ export async function GET() {
         email: c.email,
         address: c.address,
         active: c.active,
+        createdAt: c.createdAt,
         advisorCount: c.advisors.length,
         prospectCount: total,
         activeProspectCount: activeProspects.length,

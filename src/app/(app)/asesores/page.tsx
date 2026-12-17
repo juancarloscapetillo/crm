@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import { Plus, UserCog, Building2, AlertTriangle } from "lucide-react";
 import { PageHeader, Modal, EmptyState } from "@/components/ui";
 import { useFetch } from "@/lib/hooks";
-import { formatCurrency, formatPercent } from "@/lib/labels";
+import { formatCurrency, formatPercent, formatDate } from "@/lib/labels";
 import { DAYS_WITHOUT_ACTIVE_WARNING } from "@/lib/alert";
 
 function DaysSinceActiveCell({ days }: { days: number | null }) {
@@ -213,6 +213,7 @@ export default function AsesoresPage() {
                     <th className="text-left px-4 py-2">Nombre</th>
                     <th className="text-left px-4 py-2">Empresa</th>
                     <th className="text-center px-4 py-2">Estatus</th>
+                    <th className="text-center px-4 py-2">Fecha de registro</th>
                     <th className="text-center px-4 py-2">Prospectos</th>
                     <th className="text-center px-4 py-2">Prospectos activos</th>
                     <th className="text-center px-4 py-2">Días sin prospecto activo</th>
@@ -235,6 +236,7 @@ export default function AsesoresPage() {
                           {a.activeProspectCount > 0 ? "Activo" : "Inactivo"}
                         </span>
                       </td>
+                      <td className="px-4 py-2 text-center text-gray-500">{formatDate(a.registeredAt)}</td>
                       <td className="px-4 py-2 text-center">{a.prospectCount}</td>
                       <td className="px-4 py-2 text-center">{a.activeProspectCount}</td>
                       <td className="px-4 py-2 text-center">
@@ -271,6 +273,7 @@ export default function AsesoresPage() {
                   <tr>
                     <th className="text-left px-4 py-2">Nombre comercial</th>
                     <th className="text-center px-4 py-2">Estatus</th>
+                    <th className="text-center px-4 py-2">Fecha de registro</th>
                     <th className="text-center px-4 py-2">Asesores</th>
                     <th className="text-center px-4 py-2">Prospectos</th>
                     <th className="text-center px-4 py-2">Prospectos activos</th>
@@ -293,6 +296,7 @@ export default function AsesoresPage() {
                           {c.activeProspectCount > 0 ? "Activa" : "Inactiva"}
                         </span>
                       </td>
+                      <td className="px-4 py-2 text-center text-gray-500">{formatDate(c.createdAt)}</td>
                       <td className="px-4 py-2 text-center">{c.advisorCount}</td>
                       <td className="px-4 py-2 text-center">{c.prospectCount}</td>
                       <td className="px-4 py-2 text-center">{c.activeProspectCount}</td>
