@@ -54,7 +54,9 @@ export async function GET(req: NextRequest) {
       const reason = p.lossReason || "Sin especificar";
       lossReasonsMap[reason] = (lossReasonsMap[reason] || 0) + 1;
     }
-    const lossReasons = Object.entries(lossReasonsMap).map(([reason, count]) => ({ reason, count }));
+    const lossReasons = Object.entries(lossReasonsMap)
+      .map(([reason, count]) => ({ reason, count }))
+      .sort((a, b) => b.count - a.count);
 
     // Conversión por vendedor
     const vendorMap: Record<string, { name: string; total: number; won: number; value: number }> = {};
