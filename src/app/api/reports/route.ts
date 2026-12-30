@@ -54,9 +54,41 @@ export async function GET(req: NextRequest) {
       const reason = p.lossReason || "Sin especificar";
       lossReasonsMap[reason] = (lossReasonsMap[reason] || 0) + 1;
     }
-    const lossReasons = Object.entries(lossReasonsMap)
-      .map(([reason, count]) => ({ reason, count }))
-      .sort((a, b) => b.count - a.count);
+    const lossReasons: { reason: string; count: number; items?: { reason: string; count: number }[] }[] =
+      Object.entries(lossReasonsMap)
+        .map(([reason, count]) => ({ reason, count }))
+        .sort((a, b) => b.count - a.count);
+
+    // El motivo "Otro" agrupa casos homologados desde texto libre histórico;
+    // recuperamos ese texto original (guardado en el historial de actividad)
+    // para poder desglosarlo igual que el agrupado de "Otros" de un solo caso.
+    const otroIds = lost.filter((p) => p.lossReason === "Otro").map((p) => p.id);
+    if (otroIds.length > 0) {
+      const homologActivities = await prisma.activity.findMany({
+        where: { prospectId: { in: otroIds }, type: "ACTUALIZACION", toValue: "Otro" },
+        orderBy: { createdAt: "desc" },
+        select: { prospectId: true, fromValue: true },
+      });
+      const originalByProspect = new Map<string, string>();
+      for (const a of homologActivities) {
+        if (!originalByProspect.has(a.prospectId) && a.fromValue) {
+          originalByProspect.set(a.prospectId, a.fromValue);
+        }
+      }
+      const otroBreakdownMap: Record<string, number> = {};
+      let sinDetalle = 0;
+      for (const id of otroIds) {
+        const original = originalByProspect.get(id);
+        if (original) otroBreakdownMap[original] = (otroBreakdownMap[original] || 0) + 1;
+        else sinDetalle++;
+      }
+      const items = Object.entries(otroBreakdownMap)
+        .map(([reason, count]) => ({ reason, count }))
+        .sort((a, b) => b.count - a.count);
+      if (sinDetalle > 0) items.push({ reason: "Otro (sin detalle adicional)", count: sinDetalle });
+      const otroRow = lossReasons.find((r) => r.reason === "Otro");
+      if (otroRow) otroRow.items = items;
+    }
 
     // Conversión por vendedor
     const vendorMap: Record<string, { name: string; total: number; won: number; value: number }> = {};

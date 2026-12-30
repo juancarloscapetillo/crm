@@ -353,16 +353,33 @@ function ConversionFunnel({ funnel }: { funnel: DashboardData["funnel"] }) {
   );
 }
 
-function LossReasonsTable({ reasons }: { reasons: { reason: string; count: number }[] }) {
-  const [expanded, setExpanded] = useState(false);
+function LossReasonsTable({
+  reasons,
+}: {
+  reasons: { reason: string; count: number; items?: { reason: string; count: number }[] }[];
+}) {
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
+  const toggle = (key: string) =>
+    setExpandedRows((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
-  const rare = reasons.filter((r) => r.count === 1);
-  const frequent = reasons.filter((r) => r.count > 1);
+  // "Otro" ya trae su propio desglose del backend (texto original
+  // homologado) — no debe entrar al agrupado de solitarios de abajo.
+  const otro = reasons.find((r) => r.reason === "Otro" && r.items);
+  const rest = reasons.filter((r) => r !== otro);
+  const rare = rest.filter((r) => r.count === 1);
+  const frequent = rest.filter((r) => r.count > 1);
   // Grouping a single one-off into "Otros" would just rename it — only
   // worth bucketing when there's more than one to consolidate.
   const rows: { reason: string; count: number; items?: typeof rare }[] =
     rare.length > 1
-      ? [...frequent, { reason: "Otros", count: rare.length, items: rare }].sort((a, b) => b.count - a.count)
+      ? [...frequent, ...(otro ? [otro] : []), { reason: "Otros", count: rare.length, items: rare }].sort(
+          (a, b) => b.count - a.count
+        )
       : reasons;
 
   return (
@@ -385,17 +402,17 @@ function LossReasonsTable({ reasons }: { reasons: { reason: string; count: numbe
                   <Fragment key={i}>
                     <tr
                       className="cursor-pointer hover:bg-gray-50"
-                      onClick={() => setExpanded((e) => !e)}
+                      onClick={() => toggle(row.reason)}
                     >
                       <td className="px-3 py-1.5">
                         <span className="inline-flex items-center gap-1 text-calume-navy">
-                          {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          {expandedRows.has(row.reason) ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
                           {row.reason}
                         </span>
                       </td>
                       <td className="px-3 py-1.5">{row.count}</td>
                     </tr>
-                    {expanded &&
+                    {expandedRows.has(row.reason) &&
                       row.items.map((item, j) => (
                         <tr key={`${i}-${j}`} className="bg-gray-50/60">
                           <td className="px-3 py-1.5 pl-8 text-gray-500">{item.reason}</td>
