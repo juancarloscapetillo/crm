@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell, LineChart, Line, Legend,
 } from "recharts";
-import { Download, FileSpreadsheet, Printer, FileText, Home, Handshake, Lock, Trophy, Info } from "lucide-react";
+import { Download, FileSpreadsheet, Printer, FileText, Home, Handshake, Lock, Trophy, Info, ChevronDown, ChevronRight } from "lucide-react";
 import { PageHeader, StatCard, EmptyState } from "@/components/ui";
 import FilterBar, { Filters } from "@/components/FilterBar";
 import { useCatalogs, useFetch } from "@/lib/hooks";
@@ -229,12 +229,7 @@ export default function DashboardPage() {
               rows={reportData.byStage.map((r: any) => [r.stage, r.count])}
             />
 
-            <ReportTable
-              title="Motivos de pérdida"
-              columns={["Motivo", "Prospectos"]}
-              rows={reportData.lossReasons.map((r: any) => [r.reason, r.count])}
-              empty="No hay prospectos perdidos en este periodo"
-            />
+            <LossReasonsTable reasons={reportData.lossReasons} />
 
             <ReportTable
               title="Conversión por vendedor"
@@ -352,6 +347,71 @@ function ConversionFunnel({ funnel }: { funnel: DashboardData["funnel"] }) {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LossReasonsTable({ reasons }: { reasons: { reason: string; count: number }[] }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const rare = reasons.filter((r) => r.count === 1);
+  const frequent = reasons.filter((r) => r.count > 1);
+  // Grouping a single one-off into "Otros" would just rename it — only
+  // worth bucketing when there's more than one to consolidate.
+  const rows: { reason: string; count: number; items?: typeof rare }[] =
+    rare.length > 1
+      ? [...frequent, { reason: "Otros", count: rare.length, items: rare }].sort((a, b) => b.count - a.count)
+      : reasons;
+
+  return (
+    <div className="card p-4 break-inside-avoid">
+      <h3 className="text-sm font-semibold text-gray-900 mb-3">Motivos de pérdida</h3>
+      {rows.length === 0 ? (
+        <p className="text-xs text-gray-400">No hay prospectos perdidos en este periodo</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 text-gray-500 text-xs uppercase">
+              <tr>
+                <th className="text-left px-3 py-2">Motivo</th>
+                <th className="text-left px-3 py-2">Prospectos</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {rows.map((row, i) =>
+                row.items ? (
+                  <Fragment key={i}>
+                    <tr
+                      className="cursor-pointer hover:bg-gray-50"
+                      onClick={() => setExpanded((e) => !e)}
+                    >
+                      <td className="px-3 py-1.5">
+                        <span className="inline-flex items-center gap-1 text-calume-navy">
+                          {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                          {row.reason}
+                        </span>
+                      </td>
+                      <td className="px-3 py-1.5">{row.count}</td>
+                    </tr>
+                    {expanded &&
+                      row.items.map((item, j) => (
+                        <tr key={`${i}-${j}`} className="bg-gray-50/60">
+                          <td className="px-3 py-1.5 pl-8 text-gray-500">{item.reason}</td>
+                          <td className="px-3 py-1.5 text-gray-500">{item.count}</td>
+                        </tr>
+                      ))}
+                  </Fragment>
+                ) : (
+                  <tr key={i}>
+                    <td className="px-3 py-1.5">{row.reason}</td>
+                    <td className="px-3 py-1.5">{row.count}</td>
+                  </tr>
+                )
+              )}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
