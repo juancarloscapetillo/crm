@@ -10,9 +10,7 @@ const prisma = new PrismaClient();
 // shows up with different casing ("nunca respondió" / "NUNCA RESPONDIÓ").
 // Safe to re-run — only touches values still present in the map below;
 // once remapped, a prospect's lossReason becomes canonical and stops
-// matching any key. "QUIERE MURETTO PERO EN PB" is deliberately left out
-// of the map — kept as its own free text to recover those leads for a
-// future project with ground-floor units.
+// matching any key.
 const canonicalMap: Record<string, string> = {
   // Nunca respondió
   "no responden los asesores": "Nunca respondió",
@@ -80,6 +78,7 @@ const canonicalMap: Record<string, string> = {
   "lead duplicado": "Otro",
   "deja los datos de otra persona que es la interesada en el dep": "Otro",
   "es un broker, se le compartió la información de baura para su cliente": "Otro",
+  "quiere muretto pero en pb": "Otro",
 };
 
 function normalize(s: string) {
